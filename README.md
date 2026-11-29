@@ -1,3 +1,5 @@
+<img src="app/src/main/res/mipmap-xhdpi/ic_launcher.webp" width="96" alt="MouseTv logo" />
+
 # MouseTv
 Protótipo Android TV para converter cliques do mouse em toques nas coordenadas absolutas do evento Android, sem root e sem mapeamento manual.
 
