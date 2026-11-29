@@ -22,7 +22,7 @@ public class BridgeService extends AccessibilityService {
  public void schedule(){stopTest();int g=generation;h.postDelayed(()->{if(g!=generation)return;active=true;show();h.postDelayed(()->{if(g==generation)stopTest();},120000);},8000);}
  public void stopTest(){generation++;active=false;busy=false;hide();}
  private void hide(){if(overlay!=null){try{wm.removeViewImmediate(overlay);}catch(RuntimeException ignored){}overlay=null;}}
- private void show(){if(!active||overlay!=null)return;
+ private void show(){if(!active||overlay!=null||!getSharedPreferences("mapping",0).getBoolean("direct",true))return;
  View v=new View(this);v.setBackgroundColor(0x00000000);
  v.setOnTouchListener((view,e)->{
  if(!e.isFromSource(InputDevice.SOURCE_MOUSE))return true;
@@ -47,7 +47,8 @@ public class BridgeService extends AccessibilityService {
  if(!ok)restore(g);
  },100);}
  private void restore(int g){if(g==generation&&active){busy=false;show();}}
- @Override protected boolean onKeyEvent(KeyEvent e){if(active&&(e.getKeyCode()==KeyEvent.KEYCODE_BACK||e.getKeyCode()==KeyEvent.KEYCODE_ESCAPE)){stopTest();return true;}return super.onKeyEvent(e);}
+ @Override protected boolean onKeyEvent(KeyEvent e){if(active&&(e.getKeyCode()==KeyEvent.KEYCODE_BACK||e.getKeyCode()==KeyEvent.KEYCODE_ESCAPE)){stopTest();return true;}
+ if(active&&e.isFromSource(InputDevice.SOURCE_KEYBOARD)){String m=getSharedPreferences("mapping",0).getString("key_"+e.getKeyCode(),null);if(m!=null){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){try{String[] xy=m.split(",");android.util.DisplayMetrics dm=new android.util.DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(dm);tap(Float.parseFloat(xy[0])*(dm.widthPixels-1)/100f,Float.parseFloat(xy[1])*(dm.heightPixels-1)/100f);}catch(RuntimeException ignored){}}return true;}}return super.onKeyEvent(e);}
  @Override public void onAccessibilityEvent(AccessibilityEvent e){}
  @Override public void onInterrupt(){stopTest();}
  @Override public void onDestroy(){stopTest();h.removeCallbacksAndMessages(null);instance=null;super.onDestroy();}

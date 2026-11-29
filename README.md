@@ -9,3 +9,6 @@ GitHub Actions > Build MouseTv APK > execução bem-sucedida > Artifacts > Mouse
 
 ## Testar
 Abra MouseTv, habilite seu serviço em Acessibilidade e clique em Iniciar teste. Abra o aplicativo desejado dentro de 8 segundos. Teste primeiro em uma tela inofensiva. Pressione VOLTAR ou ESC para parar (se recebido pelo serviço); o teste também encerra automaticamente em 2 minutos. É possível desativar o serviço via configurações ou ADB: pm disable-user --user 0 com.mousetv.bridge (reativar com pm enable com.mousetv.bridge).
+
+## Versão 0.2 experimental
+Interface rolável para celular, tablet e TV. Teclas físicas configuráveis para toques únicos em posições percentuais da tela. Modo apenas teclado mantém o touchscreen nativo livre. Modo direto mantém a sobreposição da versão 0.1 (intercepta também toques físicos). Mouse USB/Bluetooth depende de suporte do dispositivo. Sem multitouch, joystick contínuo, arraste ou perfis por jogo nesta versão. Não testado em hardware. O serviço captura apenas as teclas configuradas durante a sessão, sem registro de texto ou rede. Confira as regras dos jogos antes de usar.
