@@ -38,6 +38,7 @@ public class BridgeService extends AccessibilityService {
  }
  private void tap(float x,float y){if(!active||busy)return;busy=true;int g=generation;hide();
  h.postDelayed(()->{if(!active||g!=generation)return;
+ if(getSharedPreferences("mapping",0).getBoolean("shizuku",true)){ShizukuTap.tap(x,y,ok->{if(!ok)Toast.makeText(this,"Falha no Shizuku; verifique autorização",Toast.LENGTH_SHORT).show();restore(g);});return;}
  Path p=new Path();p.moveTo(x,y);
  GestureDescription d=new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,50)).build();
  boolean ok=dispatchGesture(d,new GestureResultCallback(){
