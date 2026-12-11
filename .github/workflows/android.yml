@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +26,15 @@ jobs:
         with:
           name: MouseTv-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.0
+          name: MouseTv 0.3 experimental
+          body: |
+            Versão 0.3 experimental do MouseTv.
+            APK gerado pelo GitHub Actions.
+            Requer Android 8.0 ou superior. Recursos de acessibilidade/Shizuku exigem configuração no aparelho.
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
