@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
             if (d == null) continue;
             out.append("• ").append(d.getName()).append("\n");
             out.append("  ").append(d.isExternal() ? "Externo" : "Integrado").append(" | ");
-            out.append(android.view.InputDevice.sourcesToString(d.getSources())).append("\n\n");
+            out.append("sources 0x" + Integer.toHexString(d.getSources())).append("\n\n");
         }
         new android.app.AlertDialog.Builder(this).setTitle("Dispositivos").setMessage(out.toString()).setPositiveButton("OK", null).show();
     }
