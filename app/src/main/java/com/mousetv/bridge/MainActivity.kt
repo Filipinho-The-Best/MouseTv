@@ -113,6 +113,12 @@ class MainActivity : Activity() {
         val content = base("Mouse TV", "Seus jogos e aplicativos mapeados")
         val add = button("+  Adicionar aplicativo", true) { showAppPicker() }
         content.addView(add, LinearLayout.LayoutParams(-1, dp(52)))
+        gap(content, 10)
+        content.addView(button("Ativar menu flutuante") { activateFloatingMenu() },
+            LinearLayout.LayoutParams(-1, dp(48)))
+        gap(content, 8)
+        content.addView(button("Configurar Shizuku") { configureShizuku() },
+            LinearLayout.LayoutParams(-1, dp(48)))
         gap(content, 22)
         val apps = savedApps()
         content.addView(text("MEUS APLICATIVOS", 12f, muted, true))
@@ -255,16 +261,46 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, dp(48)))
     }
 
-    private fun launchGame(pkg: String) {
+    private fun activateFloatingMenu() {
         if (!Settings.canDrawOverlays(this)) {
             val permission = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
             startActivity(permission)
-            Toast.makeText(this, "Autorize a sobreposição e toque em Abrir jogo novamente.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Ative 'Permitir sobreposição sobre outros apps'. Depois volte e toque novamente.", Toast.LENGTH_LONG).show()
             return
         }
-        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+        try {
+            startService(Intent(this, FloatingMenuService::class.java))
+            Toast.makeText(this, "Menu flutuante ativado. A bolha M deve aparecer na tela.", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Não foi possível iniciar o menu: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun configureShizuku() {
+        if (!Shizuku.pingBinder()) {
+            AlertDialog.Builder(this)
+                .setTitle("Inicie o Shizuku")
+                .setMessage("O serviço Shizuku não está ativo. Abra o aplicativo Shizuku, inicie-o pela Depuração sem fio ou ADB e volte aqui.")
+                .setPositiveButton("Abrir Shizuku") { _, _ ->
+                    val launchShizuku = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                    if (launchShizuku != null) startActivity(launchShizuku)
+                    else Toast.makeText(this, "Instale o Shizuku pela fonte oficial primeiro.", Toast.LENGTH_LONG).show()
+                }
+                .setNegativeButton("Fechar", null)
+                .show()
+            return
+        }
+        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Shizuku conectado e autorizado.", Toast.LENGTH_SHORT).show()
+        } else {
             Shizuku.requestPermission(2001)
-            Toast.makeText(this, "Autorize o Mouse TV no Shizuku e toque em Abrir jogo novamente.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Aceite a autorização do Mouse TV na janela do Shizuku.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchGame(pkg: String) {
+        if (!Settings.canDrawOverlays(this)) {
+            activateFloatingMenu()
             return
         }
         val launch = packageManager.getLaunchIntentForPackage(pkg)
@@ -272,8 +308,12 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Não foi possível abrir este aplicativo.", Toast.LENGTH_SHORT).show()
             return
         }
-        startService(Intent(this, FloatingMenuService::class.java))
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(launch)
+        try {
+            startService(Intent(this, FloatingMenuService::class.java))
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launch)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Falha ao iniciar o menu/jogo: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 }
