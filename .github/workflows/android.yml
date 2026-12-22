@@ -1,10 +1,10 @@
-name: Build MouseTv APK
+name: Build Mouse TV
 on:
   push:
-    branches: [main]
+    branches: [main, v2-rebuild]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,23 +18,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: |
-          test -n "$ANDROID_HOME"
           if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then sdkmanager "platforms;android-35"; fi
           if [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then sdkmanager "build-tools;35.0.0"; fi
       - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: MouseTv-APK
+          name: MouseTV-2.0-alpha1
           path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.3.0
-          name: MouseTv 0.3 experimental
-          body: |
-            Versão 0.3 experimental do MouseTv.
-            APK gerado pelo GitHub Actions.
-            Requer Android 8.0 ou superior. Recursos de acessibilidade/Shizuku exigem configuração no aparelho.
-          files: app/build/outputs/apk/debug/app-debug.apk
-          make_latest: true
