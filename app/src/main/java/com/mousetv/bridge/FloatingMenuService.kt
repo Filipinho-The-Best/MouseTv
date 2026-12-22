@@ -2,12 +2,16 @@ package com.mousetv.bridge
 
 import android.app.Service
 import android.content.Intent
+import android.content.ComponentName
+import android.content.ServiceConnection
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.os.Binder
+import android.os.Parcel
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -114,18 +118,47 @@ class FloatingMenuService : Service() {
 
     private fun injectTestTap() {
         if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Autorize o Mouse TV no Shizuku.", Toast.LENGTH_SHORT).show(); return
+            Toast.makeText(this, "Autorize o Mouse TV no Shizuku.", Toast.LENGTH_SHORT).show()
+            return
         }
-        thread {
-            try {
-                val process = Shizuku.newProcess(arrayOf("sh", "-c", "input tap ${resources.displayMetrics.widthPixels / 2} ${resources.displayMetrics.heightPixels / 2}"), null, null)
-                val result = process.waitFor()
-                android.os.Handler(mainLooper).post {
-                    Toast.makeText(this, if (result == 0) "Toque de teste enviado." else "Falha ao injetar toque.", Toast.LENGTH_SHORT).show()
+        val args = Shizuku.UserServiceArgs(ComponentName(this, ShizukuCommandService::class.java))
+            .daemon(false)
+            .tag("mouse-tv-command")
+            .version(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                thread {
+                    var success = false
+                    try {
+                        val data = Parcel.obtain()
+                        val reply = Parcel.obtain()
+                        try {
+                            data.writeString("input tap ${resources.displayMetrics.widthPixels / 2} ${resources.displayMetrics.heightPixels / 2}")
+                            service?.transact(IBinder.FIRST_CALL_TRANSACTION, data, reply, 0)
+                            reply.readException()
+                            success = reply.readInt() == 0
+                        } finally {
+                            data.recycle()
+                            reply.recycle()
+                        }
+                    } catch (_: Exception) {
+                        success = false
+                    } finally {
+                        try { Shizuku.unbindUserService(args, this, true) } catch (_: Exception) {}
+                    }
+                    android.os.Handler(mainLooper).post {
+                        Toast.makeText(this@FloatingMenuService, if (success) "Toque de teste enviado." else "Falha ao injetar toque pelo Shizuku.", Toast.LENGTH_SHORT).show()
+                    }
                 }
-            } catch (_: Exception) {
-                android.os.Handler(mainLooper).post { Toast.makeText(this, "Não foi possível executar pelo Shizuku.", Toast.LENGTH_SHORT).show() }
             }
+
+            override fun onServiceDisconnected(name: ComponentName?) {}
+        }
+        try {
+            Shizuku.bindUserService(args, connection)
+            Toast.makeText(this, "Conectando ao serviço Shizuku…", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível conectar ao Shizuku.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -137,4 +170,24 @@ class FloatingMenuService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+}
+
+
+/** Executa comandos no processo privilegiado do Shizuku (UID shell/ADB). */
+class ShizukuCommandService : Binder() {
+    override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        if (code != IBinder.FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
+        val command = data.readString() ?: return false
+        return try {
+            val process = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+            process.inputStream.use { it.copyTo(java.io.ByteArrayOutputStream()) }
+            val exitCode = process.waitFor()
+            reply?.writeNoException()
+            reply?.writeInt(exitCode)
+            true
+        } catch (e: Exception) {
+            reply?.writeException(e)
+            true
+        }
+    }
 }
