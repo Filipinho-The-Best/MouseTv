@@ -36,11 +36,53 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = page
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        showHome()
+        try {
+            window.statusBarColor = page
+            window.navigationBarColor = Color.WHITE
+            @Suppress("DEPRECATION")
+            run {
+                window.decorView.systemUiVisibility =
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
+            showHome()
+        } catch (error: Throwable) {
+            showStartupFailure(error)
+        }
+    }
+
+    private fun showStartupFailure(error: Throwable) {
+        val details = buildString {
+            append(error.javaClass.name)
+            append("\\n")
+            append(error.message ?: "Sem mensagem")
+            append("\\n\\n")
+            append(error.stackTraceToString())
+        }
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(24), dp(20), dp(20))
+            setBackgroundColor(Color.WHITE)
+        }
+        screen.addView(TextView(this).apply {
+            text = "Mouse TV — falha ao iniciar"
+            textSize = 22f
+            setTextColor(Color.rgb(17, 48, 91))
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        screen.addView(TextView(this).apply {
+            text = "A inicialização encontrou um erro. Toque e segure o texto abaixo para copiar o registro e enviar para correção."
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, dp(12), 0, dp(16))
+        })
+        screen.addView(TextView(this).apply {
+            text = details
+            textSize = 11f
+            setTextColor(Color.BLACK)
+            setTextIsSelectable(true)
+            setTextIsSelectable(true)
+        })
+        setContentView(ScrollView(this).apply { addView(screen) })
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
