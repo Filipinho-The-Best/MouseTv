@@ -11,8 +11,8 @@ android {
         applicationId 'com.mousetv.bridge'
         minSdk 26
         targetSdk 32
-        versionCode 13
-        versionName '2.0.0-alpha4'
+        versionCode 14
+        versionName '2.0.0-alpha5'
     }
 
     compileOptions {
