@@ -15,6 +15,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.provider.Settings
+import android.net.Uri
+import android.os.Build
+import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
     private val blue = Color.rgb(18, 102, 214)
@@ -252,11 +256,23 @@ class MainActivity : Activity() {
     }
 
     private fun launchGame(pkg: String) {
+        if (!Settings.canDrawOverlays(this)) {
+            val permission = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+            startActivity(permission)
+            Toast.makeText(this, "Autorize a sobreposição e toque em Abrir jogo novamente.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            Shizuku.requestPermission(2001)
+            Toast.makeText(this, "Autorize o Mouse TV no Shizuku e toque em Abrir jogo novamente.", Toast.LENGTH_LONG).show()
+            return
+        }
         val launch = packageManager.getLaunchIntentForPackage(pkg)
         if (launch == null) {
             Toast.makeText(this, "Não foi possível abrir este aplicativo.", Toast.LENGTH_SHORT).show()
             return
         }
+        startService(Intent(this, FloatingMenuService::class.java))
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(launch)
     }
